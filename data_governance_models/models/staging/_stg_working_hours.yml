@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: stg_working_hours
+    description: >
+      Source-level staging model for employee working hours and daily sales metrics
+      with light technical standardization and data quality tests, without
+      business-logic row filtering. Downstream models may aggregate or include only
+      a subset of these columns.
+    tags: ["staging", "working_hours", "hr", "PII"]
+    config:
+      meta:
+        owner: "HR"
+        layer: "staging"
+    columns:
+      - name: employee_id
+        description: "Identifier for the employee in the source system (pseudonymized personal data)."
+        tags: ["PII"]
+        tests:
+          - not_null:
+              config:
+                severity: error
+          - unique:
+              config:
+                severity: error
+
+      - name: work_date
+        description: "Date when the employee worked."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: department
+        description: "Department to which the employee belongs."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: job_title
+        description: "Job title of the employee."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: hours_worked
+        description: "Number of hours worked by the employee on the given date."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: sales_count
+        description: "Number of sales made by the employee on the given date."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: sales_amount_eur
+        description: "Total sales amount in EUR made by the employee on the given date."
+        tests:
+          - not_null:
+              config:
+                severity: warn

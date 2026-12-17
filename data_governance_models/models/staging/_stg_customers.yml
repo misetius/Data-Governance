@@ -1,0 +1,68 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: >
+      Source-level staging model for customers with light technical standardization
+      and data quality tests, without business-logic row filtering. Downstream
+      dimension models (such as dim_customers) includes only a subset of these columns.
+    tags: ["staging", "customers"]
+    config:
+      meta:
+        owner: "Customer Success"
+        layer: "staging"
+    columns:
+      - name: customer_id
+        description: "Unique identifier for the customer in the source system."
+        tests:
+          - unique
+          - not_null
+
+      - name: first_name
+        description: "Customer's first name from the source system."
+        tags: ["PII"]
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: last_name
+        description: "Customer's last name from the source system."
+        tags: ["PII"]
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: email
+        description: "Customer's email address from the source system."
+        tags: ["PII"]
+        tests:
+          - not_null:
+              config:
+                severity: warn
+          - unique:
+              config:
+                severity: warn
+
+      - name: city
+        description: "Customer's city from the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: signup_date
+        description: "Date when the customer signed up in the source system."
+        tests:
+          - not_null
+
+      - name: customer_status
+        description: "Current status of the customer in the source system ('active' or 'inactive')."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["active", "inactive"]
+              config:
+                severity: warn
+

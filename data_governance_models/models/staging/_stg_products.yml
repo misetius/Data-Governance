@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_products
+    description: >
+      Source-level staging model for products with light technical standardization
+      and data quality tests, without business-logic row filtering. Downstream
+      models (such as dimensions or facts) may transform or include only a subset
+      of these columns.
+    tags: ["staging", "products"]
+    config:
+      meta:
+        owner: "Product owner"
+        layer: "staging"
+    columns:
+      - name: product_id
+        description: "Unique identifier for the product in the source system."
+        tests:
+          - unique
+          - not_null
+
+      - name: product_name
+        description: "Name of the product in the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: category
+        description: "Category to which the product belongs in the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: unit_price
+        description: "Price of the product in the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: currency
+        description: "Currency in which the product price is denominated."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: is_active
+        description: "Indicates whether the product is currently active ('True' or 'False')."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["True", "False"]

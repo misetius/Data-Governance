@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: >
+      Source-level staging model for orders with light technical standardization
+      and data quality tests, without business-logic row filtering. Downstream
+      fact models (such as fct_orders) may transform or include only a subset of
+      these columns.
+    tags: ["staging", "orders"]
+    config:
+      meta:
+        owner: ""
+        layer: "staging"
+    columns:
+      - name: order_id
+        description: "Unique identifier for the order in the source system."
+        tests:
+          - not_null:
+              config:
+                severity: error
+          - unique:
+              config:
+                severity: error
+
+      - name: customer_id
+        description: "Identifier for the customer who placed the order."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+              config:
+                severity: warn
+
+      - name: product_id
+        description: "Identifier for the product associated with the order."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+              config:
+                severity: warn
+
+      - name: order_date
+        description: "Date when the order was placed in the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: status
+        description: "Current status of the order in the source system ('pending', 'shipped', 'delivered', or 'canceled')."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["pending", "shipped", "delivered", "canceled"]
+              config:
+                severity: warn
+
+      - name: quantity
+        description: "Quantity of the product ordered."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: unit_price
+        description: "Price per unit of the product at the time of the order."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: total_amount
+        description: "Total price for the order (quantity * unit_price)."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: currency
+        description: "Currency in which the order total is denominated (e.g., 'EUR')."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+          - accepted_values:
+              arguments:
+                values: ["EUR"]
