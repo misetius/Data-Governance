@@ -6,7 +6,7 @@ models:
       Source-level staging model for employee working hours and daily sales metrics
       with light technical standardization and data quality tests, without
       business-logic row filtering. Downstream models may aggregate or include only
-      a subset of these columns.
+      a subset of these columns. Working hours are recorded for each employee on a daily basis, along with the number of sales and total sales amount in EUR.
     tags: ["staging", "working_hours", "hr", "PII"]
     config:
       meta:

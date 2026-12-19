@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_employees
+    description: >
+      Source-level staging model for employees with light technical standardization
+      and data quality tests, without business-logic row filtering. Contains
+      pseudonymized personal data (PII). Downstream dimension models (such as
+      dim_employees) may transform or include only a subset of these columns.
+    tags: ["staging", "employees", "hr", "PII"]
+    config:
+      meta:
+        owner: "HR"
+        layer: "staging"
+        data_classification: "confidential"
+        gdpr_contains_pii: true
+        gdpr_legal_basis: "contract_and_legal_obligation"
+        purpose: "workforce_management, hr_analytics, reporting"
+        retention_policy: "2_years_after_termination_for_analytics; longer_if_required_by_employment_law"
+        data_subject: "employees"
+    columns:
+      - name: employee_id
+        description: "Unique identifier for the employee in the source system (pseudonymized personal data)."
+        tags: ["PII"]
+        tests:
+          - not_null:
+              config:
+                severity: error
+          - unique:
+              config:
+                severity: error
+
+      - name: department
+        description: "Department to which the employee belongs in the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: job_title
+        description: "Job title or role of the employee in the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: employment_status
+        description: "Current employment status of the employee in the source system ('active' or 'inactive')."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+          - accepted_values:
+              arguments:
+                values: ["active", "inactive"]
+              config:
+                severity: warn

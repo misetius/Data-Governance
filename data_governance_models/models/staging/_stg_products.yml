@@ -6,7 +6,7 @@ models:
       Source-level staging model for products with light technical standardization
       and data quality tests, without business-logic row filtering. Downstream
       models (such as dimensions or facts) may transform or include only a subset
-      of these columns.
+      of these columns. Products are identified by a unique product ID and have associated attributes such as name, category, price, currency, and active status meaning if the product is currently available for sale.
     tags: ["staging", "products"]
     config:
       meta:

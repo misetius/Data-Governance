@@ -5,45 +5,28 @@ models:
     description: >
       Source-level staging model for customers with light technical standardization
       and data quality tests, without business-logic row filtering. Downstream
-      dimension models (such as dim_customers) includes only a subset of these columns.
-    tags: ["staging", "customers"]
+      dimension models (such as dim_customers) include only a subset of these columns.
+      One row is created for each customer, identified by a unique customer ID, with
+      associated attributes such as first name, last name, email, city, signup date,
+      and customer status. Contains personal data (PII).
+    tags: ["staging", "customers", "PII"]
     config:
       meta:
         owner: "Customer Success"
         layer: "staging"
+        data_classification: "confidential"
+        gdpr_contains_pii: true
+        gdpr_legal_basis: "contract_and_legitimate_interest"
+        purpose: "customer_relationship_management, service_development, analytics"
+        retention_policy: "2_years_after_last_activity_for_pii; order_records_per_accounting_law"
+        data_subject: "customers"
     columns:
       - name: customer_id
-        description: "Unique identifier for the customer in the source system."
+        description: "Unique identifier for the customer in the source system (pseudonymized personal data)."
+        tags: ["PII"]
         tests:
           - unique
           - not_null
-
-      - name: first_name
-        description: "Customer's first name from the source system."
-        tags: ["PII"]
-        tests:
-          - not_null:
-              config:
-                severity: warn
-
-      - name: last_name
-        description: "Customer's last name from the source system."
-        tags: ["PII"]
-        tests:
-          - not_null:
-              config:
-                severity: warn
-
-      - name: email
-        description: "Customer's email address from the source system."
-        tags: ["PII"]
-        tests:
-          - not_null:
-              config:
-                severity: warn
-          - unique:
-              config:
-                severity: warn
 
       - name: city
         description: "Customer's city from the source system."
@@ -65,4 +48,3 @@ models:
                 values: ["active", "inactive"]
               config:
                 severity: warn
-

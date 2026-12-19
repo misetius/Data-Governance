@@ -6,12 +6,23 @@ models:
       Source-level staging model for orders with light technical standardization
       and data quality tests, without business-logic row filtering. Downstream
       fact models (such as fct_orders) may transform or include only a subset of
-      these columns.
-    tags: ["staging", "orders"]
+      these columns. Orders are identified by an order ID and have associated
+      attributes such as customer ID, product ID, order date, status, quantity,
+      unit price, total amount, and currency. One row is created for each
+      different product in an order, meaning that if a customer orders multiple
+      different products in a single order, there will be multiple rows for that
+      order, one for each product. Contains pseudonymized personal data (PII).
+    tags: ["staging", "orders", "PII"]
     config:
       meta:
-        owner: ""
+        owner: "Storage"
         layer: "staging"
+        data_classification: "confidential"
+        gdpr_contains_pii: true
+        gdpr_legal_basis: "contract_and_legal_obligation"
+        purpose: "order_fulfillment, financial_reporting, sales_analytics"
+        retention_policy: "6_to_10_years_per_accounting_law"
+        data_subject: "customers"
     columns:
       - name: order_id
         description: "Unique identifier for the order in the source system."
@@ -24,7 +35,8 @@ models:
                 severity: error
 
       - name: customer_id
-        description: "Identifier for the customer who placed the order."
+        description: "Identifier for the customer who placed the order (pseudonymized personal data)."
+        tags: ["PII"]
         tests:
           - not_null:
               config:

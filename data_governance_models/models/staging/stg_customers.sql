@@ -2,4 +2,9 @@ with source as (
     select * from {{ ref('customers') }}
 )
 
-select * from source 
+select
+    customer_id,
+    city,
+    signup_date,
+    customer_status
+from source

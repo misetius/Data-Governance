@@ -31,7 +31,7 @@ clean-targets:         # directories to be removed by `dbt clean`
 # files using the `{{ config(...) }}` macro.
 seeds:
   data_governance_models:
-    +post-hook: "{{ apply_postgres_rls(role='governance_admin') }}"
+    +post-hook: "{{ grant_select(role='governance_admin') }}"
 
 models:
   data_governance_models:
@@ -39,12 +39,27 @@ models:
     staging:
       +schema: staging
       +materialized: table
-      +post-hook: "{{ apply_postgres_rls(role='governance_admin') }}"
+      +post-hook: "{{ grant_select(role='governance_admin') }}"
       stg_customers:
         +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
       stg_orders:
         +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
       stg_products:
+        +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
+      stg_employees:
+        +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
+      stg_working_hours:
+        +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
+      
+    marts:
+      +schema: marts
+      +materialized: table
+      dim_customers:
         +materialized: table
 
 data_tests:
