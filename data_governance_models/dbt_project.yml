@@ -59,8 +59,25 @@ models:
     marts:
       +schema: marts
       +materialized: table
+      +post-hook: "{{ grant_select(role='governance_admin') }}"
       dim_customers:
         +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
+      dim_products:
+        +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
+        +post-hook: "{{ grant_select(role='data_analyst') }}"
+      dim_employees:
+        +materialized: table
+        +post-hook: "{{ grant_select(role='data_engineer') }}"
+      f_orders:
+        +materialized: table
+        +post-hook: "{{ grant_select(role='data_analyst') }}"
+      f_working_hours:
+        +materialized: table
+        +post-hook: "{{ grant_select(role='data_analyst') }}"
+      
+
 
 data_tests:
   +store_failures: true
