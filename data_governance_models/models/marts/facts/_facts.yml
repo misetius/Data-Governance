@@ -1,0 +1,88 @@
+version: 2
+
+models: 
+ 
+  - name: f_orders
+    description: "Orders fact table for sales and revenue reporting (retains accounting figures even if customer PII is deleted)."
+    meta:
+      data_classification: "confidential"
+      gdpr_contains_pii: true
+      retention_policy: "accounting_law_6y"
+    columns:
+      - name: order_id
+        description: "Unique identifier for the order."
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Foreign key referencing dim_customers (nullable if customer data has been deleted under GDPR)."
+        tags: ["PII"]
+              
+      - name: product_id
+        description: "Foreign key referencing the product dimension."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: order_date
+        description: "Date when the order was placed."
+        tests:
+          - not_null
+      - name: quantity
+        description: "Quantity of items ordered."
+        tests:
+          - not_null
+      - name: unit_price
+        description: "Unit price of the product at order time."
+        tests:
+          - not_null
+      - name: total_amount
+        description: "Total monetary amount of the order."
+        tests:
+          - not_null
+      - name: status
+        description: "Current order status (e.g., pending, completed, cancelled)."
+        tests:
+          - not_null
+      - name: currency
+        description: "ISO currency code for the order amounts (e.g., EUR)."
+        tests:
+          - not_null
+
+  - name: f_working_hours
+    description: "Working hours and sales performance fact table (subject to workplace privacy and reporting restrictions)."
+    meta:
+      data_classification: "restricted"
+      gdpr_contains_pii: true
+      retention_policy: "working_time_records_statutory"
+    columns:
+      - name: employee_id
+        description: "Foreign key referencing the employee dimension."
+        tags: ["PII"]
+        tests:
+          - not_null
+      - name: work_date
+        description: "Date of the recorded work."
+        tests:
+          - not_null
+      - name: department
+        description: "Department or team where the work was performed."
+        tests:
+          - not_null
+      - name: job_title
+        description: "Employee job title at the time of the recorded work."
+      - name: hours_worked
+        description: "Number of hours worked."
+        tests:
+          - not_null
+      - name: sales_count
+        description: "Number of sales completed during the work period."
+        tests:
+          - not_null
+      - name: sales_amount_eur
+        description: "Total sales value in EUR generated during the work period."
+        tests:
+          - not_null
+

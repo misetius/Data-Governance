@@ -1,3 +1,5 @@
+
+
 with source as (
     select * from {{ ref('customers') }}
 )

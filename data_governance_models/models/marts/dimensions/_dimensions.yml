@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Minimized customer dimension (pseudonymized using customer_id; excludes direct name and contact information)."
+    meta:
+      owner: "Customer Success"
+      data_classification: "confidential"
+      gdpr_contains_pii: true
+      retention_policy: "delete_on_request_or_inactive_3y"
+    columns:
+      - name: customer_id
+        description: "Unique identifier for the customer (PII / pseudonymized)."
+        tags: ["PII"]
+        tests:
+          - unique
+          - not_null
+      - name: city
+        description: "Customer city."
+        tests:
+          - not_null
+      - name: signup_date
+        description: "Date when the customer signed up."
+      - name: customer_status
+        description: "Current status of the customer (e.g., active, churned)."
+        tests:
+          - not_null
+
+  - name: dim_employees
+    description: "Employee dimension containing HR and employment status information."
+    meta:
+      owner: "HR"
+      data_classification: "restricted"
+      gdpr_contains_pii: true
+      retention_policy: "employment_duration_plus_statutory"
+    columns:
+      - name: employee_id
+        description: "Unique identifier for the employee (PII)."
+        tags: ["PII"]
+        tests:
+          - unique
+          - not_null
+      - name: department
+        description: "Department or team."
+        tests:
+          - not_null
+      - name: job_title
+        description: "Employee job title."
+      - name: employment_status
+        description: "Current employment status."
+        tests:
+          - not_null
+
+  - name: dim_products
+    description: "Product dimension (contains no personal data)."
+    meta:
+      owner: "Product Management"
+      data_classification: "internal"
+      gdpr_contains_pii: false
+      retention_policy: "indefinite"
+    columns:
+      - name: product_id
+        description: "Unique identifier for the product."
+        tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "Name of the product."
+        tests:
+          - not_null
+      - name: category
+        description: "Product category."
