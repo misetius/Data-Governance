@@ -1,18 +1,19 @@
 version: 2
 
 models:
-  - name: stg_orders
+  - name: stg_gdpr_orders
     description: >
       Source-level staging model for orders with light technical standardization
       and data quality tests, without business-logic row filtering. Downstream
       fact models (such as fct_orders) may transform or include only a subset of
       these columns. Orders are identified by an order ID and have associated
-      attributes such as customer ID, product ID, order date, status, quantity,
+      attributes such as product ID, order date, status, quantity,
       unit price, total amount, and currency. One row is created for each
       different product in an order, meaning that if a customer orders multiple
       different products in a single order, there will be multiple rows for that
-      order, one for each product. Contains pseudonymized personal data (PII).
-    tags: ["staging", "orders", "PII"]
+      order, one for each product. Because of GDPR this model will not contain
+      any direct identifiers for individuals.
+    tags: ["staging", "orders"]
     config:
       meta:
         owner: "Storage"
@@ -33,14 +34,6 @@ models:
           - unique:
               config:
                 severity: error
-
-      - name: customer_id
-        description: "Identifier for the customer who placed the order (pseudonymized personal data)."
-        tags: ["PII"]
-        tests:
-          - not_null:
-              config:
-                severity: warn
 
       - name: product_id
         description: "Identifier for the product associated with the order."

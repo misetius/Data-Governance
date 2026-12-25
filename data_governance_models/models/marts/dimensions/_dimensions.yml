@@ -2,27 +2,44 @@ version: 2
 
 models:
   - name: dim_customers
-    description: "Minimized customer dimension (pseudonymized using customer_id; excludes direct name and contact information)."
-    meta:
-      owner: "Customer Success"
-      data_classification: "confidential"
-      gdpr_contains_pii: true
-      retention_policy: "delete_on_request_or_inactive_3y"
+    description: "Aggregated customer demographic dimension excluding customer_id and direct PII. Groups customers by signup_year, city, and gender inferred in staging."
+    tags: ["marts", "customers", "aggregated"]
+    config:
+      meta:
+        owner: "Customer Success"
+        layer: "marts"
+        data_classification: "internal"
+        gdpr_contains_pii: false
+        gdpr_indirect_risk: "moderate_check_k_anonymity"
+        gdpr_legal_basis: "legitimate_interest_lia_required"
+        retention_policy: "retain_aggregated_reporting_history"
     columns:
-      - name: customer_id
-        description: "Unique identifier for the customer (PII / pseudonymized)."
-        tags: ["PII"]
+      - name: key
+        description: "Unique key for the customer record aggregation, derived from city, signup_year, and inferred_gender_group."
         tests:
           - unique
           - not_null
-      - name: city
-        description: "Customer city."
+      - name: signup_year
+        description: "Calendar year when the customer signed up (derived from signup_date)."
         tests:
           - not_null
-      - name: signup_date
-        description: "Date when the customer signed up."
-      - name: customer_status
-        description: "Current status of the customer (e.g., active, churned)."
+      - name: city
+        description: "Customer city used as a grouping key; review k-anonymity for small municipalities."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: inferred_gender_group
+        description: "Gender inferred in staging via a Finnish name lookup table and aggregated to cohort level (e.g., female, male, unknown)."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["female", "male", "unknown"]
+              config:
+                severity: warn
+      - name: customer_count
+        description: "Number of customers in the signup_year, city, and inferred_gender_group cohort."
         tests:
           - not_null
 
@@ -70,3 +87,5 @@ models:
           - not_null
       - name: category
         description: "Product category."
+        tests:
+          - not_null

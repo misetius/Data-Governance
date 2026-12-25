@@ -1,16 +1,7 @@
-
-# Name your project! Project names should contain only lowercase characters
-# and underscores. A good package name should reflect your organization's
-# name or the intended use of these models
 name: 'data_governance_models'
 version: '1.0.0'
-
-# This setting configures which "profile" dbt uses for this project.
 profile: 'data_governance_models'
 
-# These configurations specify where dbt should look for different types of files.
-# The `model-paths` config, for example, states that models in this project can be
-# found in the "models/" directory. You probably won't need to change these!
 model-paths: ["models"]
 analysis-paths: ["analyses"]
 test-paths: ["tests"]
@@ -18,69 +9,64 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
-clean-targets:         # directories to be removed by `dbt clean`
+clean-targets:
   - "target"
   - "dbt_packages"
 
-
-# Configuring models
-# Full documentation: https://docs.getdbt.com/docs/configuring-models
-
-# In this example config, we tell dbt to build all models in the example/
-# directory as views. These settings can be overridden in the individual model
-# files using the `{{ config(...) }}` macro.
 seeds:
   data_governance_models:
-    +post-hook: "{{ grant_select(role='governance_admin') }}"
+    +post-hook:
+      - "{{ grant_select(role='governance_admin') }}"
 
 models:
   data_governance_models:
-    # Config indicated by + and applies to all files under models/example/
     staging:
       +schema: staging
       +materialized: table
-      +post-hook: "{{ grant_select(role='governance_admin') }}"
-      stg_customers:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
-      stg_orders:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
+      +post-hook:
+        - "{{ grant_select(role='governance_admin') }}"
+      stg_gdpr_customers:
+        +post-hook:
+          - "{{ grant_select(role='data_engineer') }}"
+      stg_gdpr_orders:
+        +post-hook:
+          - "{{ grant_select(role='data_engineer') }}"
       stg_products:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
+        +post-hook:
+          - "{{ grant_select(role='data_engineer') }}"
       stg_employees:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
+        +post-hook:
+          - "{{ grant_select(role='data_engineer') }}"
       stg_working_hours:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
-      
+        +post-hook:
+          - "{{ grant_select(role='data_engineer') }}"
+
     marts:
       +schema: marts
       +materialized: table
-      +post-hook: "{{ grant_select(role='governance_admin') }}"
-      dim_customers:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
-      dim_products:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
-        +post-hook: "{{ grant_select(role='data_analyst') }}"
-      dim_employees:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
-      f_orders:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
-        +post-hook: "{{ grant_select(role='data_analyst') }}"
-      f_working_hours:
-        +materialized: table
-        +post-hook: "{{ grant_select(role='data_engineer') }}"
-        +post-hook: "{{ grant_select(role='data_analyst') }}"
-      
-
+      +post-hook:
+        - "{{ grant_select(role='governance_admin') }}"
+      dimensions:
+        dim_customers:
+          +post-hook:
+            - "{{ grant_select(role='data_engineer') }}"
+            - "{{ grant_select(role='data_analyst') }}"
+        dim_products:
+          +post-hook:
+            - "{{ grant_select(role='data_engineer') }}"
+            - "{{ grant_select(role='data_analyst') }}"
+        dim_employees:
+          +post-hook:
+            - "{{ grant_select(role='data_engineer') }}"
+      facts:
+        f_orders:
+          +post-hook:
+            - "{{ grant_select(role='data_engineer') }}"
+            - "{{ grant_select(role='data_analyst') }}"
+        f_working_hours:
+          +post-hook:
+            - "{{ grant_select(role='data_engineer') }}"
+            - "{{ grant_select(role='data_analyst') }}"
 
 data_tests:
   +store_failures: true
-

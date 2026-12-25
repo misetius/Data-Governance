@@ -25,11 +25,17 @@ The project uses synthetic data and a simplified data architecture for learning 
 
 Documentation is done on yml-files on the dbt folders. Since this is Data Governance project the focus is on: 
 
--  Data quality: Keeping data accurate, complete, and consistent.
+- Data quality: Keeping data accurate, complete, and consistent.
 
 - Security and privacy: Controlling access, protecting sensitive records, and meeting rules like GDPR.
 
 - Metadata and catalogs: Documenting what data exists, what terms mean, and where it comes from (lineage).
 
 - Lifecycle and retention: Managing data from creation and storage to sharing 
+
+### 1. Data Quality
+
+In this project Data quality is kept with consistent and complete testing. Values with null will produce warning and in most of the cases save them for further investigation. Unit tests are also used for more complex logic on gdpr_tables.
+
+
 

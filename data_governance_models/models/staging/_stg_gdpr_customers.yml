@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: stg_gdpr_customers
+    description: >
+      Source-level staging model for customers with light technical standardization
+      and cohort aggregation using a Finnish first-name lookup table.
+    tags: ["staging", "customers"]
+    config:
+      meta:
+        owner: "Customer Success"
+        layer: "staging"
+        data_classification: "confidential"
+        gdpr_contains_pii: true
+        gdpr_legal_basis: "contract_and_legitimate_interest"
+        purpose: "customer_relationship_management, service_development, analytics"
+        retention_policy: "2_years_after_last_activity_for_pii; order_records_per_accounting_law"
+        data_subject: "customers"
+    columns:
+      - name: cohort_key
+        description: "Composite cohort key built from city, signup_year, and inferred sex."
+        tests:
+          - not_null
+      - name: city
+        description: "Customer city from the source system."
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: signup_year
+        description: "Calendar year derived from signup_date."
+        tests:
+          - not_null
+      - name: inferred_gender_group
+        description: "Sex/gender inferred from first_name via finnish_first_names lookup."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["male", "female", "unknown"]
+              config:
+                severity: warn
+      - name: customer_count
+        description: "Number of customers in the cohort."
+        tests:
+          - not_null
+
+unit_tests:
+  - name: test_stg_gdpr_customers_same_city_higher_customer_count
+    model: stg_gdpr_customers
+    given:
+      - input: ref('customers')
+        rows:
+          - {first_name: "Aino", city: "Kempele", signup_date: "2025-09-20"}
+      - input: ref('finnish_first_names')
+        rows:
+          - {first_name: "Aino", sex: "female"}
+    expect:
+      rows:
+        - {cohort_key: "Kempele_2025_female", city: "Kempele", signup_year: 2025, inferred_gender_group: "female", customer_count: 1}
