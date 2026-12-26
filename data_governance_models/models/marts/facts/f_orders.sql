@@ -26,6 +26,7 @@ with source_orders as (select
         and nullif(trim(currency), '') is not null
     ) as is_complete_data
 from {{ ref('stg_gdpr_orders') }}
+)
 
 {% if is_incremental() %}
 , max_order_date as (
@@ -33,7 +34,7 @@ from {{ ref('stg_gdpr_orders') }}
     from source_orders
 )
 {% endif %}
-)
+
 
 select
     s.order_id,
