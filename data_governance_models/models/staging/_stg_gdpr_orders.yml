@@ -13,7 +13,6 @@ models:
       different products in a single order, there will be multiple rows for that
       order, one for each product. Because of GDPR this model will not contain
       any direct identifiers for individuals.
-    tags: ["staging", "orders"]
     config:
       meta:
         owner: "Storage"
@@ -24,6 +23,7 @@ models:
         purpose: "order_fulfillment, financial_reporting, sales_analytics"
         retention_policy: "6_to_10_years_per_accounting_law"
         data_subject: "customers"
+      tags: ["staging", "orders"]
     columns:
       - name: order_id
         description: "Unique identifier for the order in the source system."
@@ -42,24 +42,16 @@ models:
               config:
                 severity: warn
           - relationships:
-              to: ref('stg_products')
-              field: product_id
               config:
                 severity: warn
 
+              arguments:
+                to: ref('stg_products')
+                field: product_id
       - name: order_date
         description: "Date when the order was placed in the source system."
         tests:
           - not_null:
-              config:
-                severity: warn
-
-      - name: status
-        description: "Current status of the order in the source system ('pending', 'shipped', 'delivered', or 'canceled')."
-        tests:
-          - accepted_values:
-              arguments:
-                values: ["pending", "shipped", "delivered", "canceled"]
               config:
                 severity: warn
 

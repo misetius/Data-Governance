@@ -7,15 +7,21 @@ models:
       with light technical standardization and data quality tests, without
       business-logic row filtering. Downstream models may aggregate or include only
       a subset of these columns. Working hours are recorded for each employee on a daily basis, along with the number of sales and total sales amount in EUR.
-    tags: ["staging", "working_hours", "hr", "PII"]
     config:
       meta:
         owner: "HR"
         layer: "staging"
+        data_classification: "restricted"
+        gdpr_contains_pii: true
+        gdpr_legal_basis: "legal_obligation_and_employment_contract"
+        purpose: "working_time_tracking, payroll_verification, sales_performance_analytics"
+        retention_policy: "working_time_records_statutory"
+        data_subject: "employees"
+        downstream_exposure: "restricted_to_staging; aggregated_in_f_working_hours"
+      tags: ["staging", "working_hours", "hr", "PII"]
     columns:
       - name: employee_id
         description: "Identifier for the employee in the source system (pseudonymized personal data)."
-        tags: ["PII"]
         tests:
           - not_null:
               config:
@@ -24,6 +30,8 @@ models:
               config:
                 severity: error
 
+        config:
+          tags: ["PII"]
       - name: work_date
         description: "Date when the employee worked."
         tests:

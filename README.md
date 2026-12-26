@@ -1,9 +1,18 @@
 # Data Governance & Data Quality Practice Project
 
-This project combines data engineering, data quality, and data governance in a practical learning environment. The goal is to work with synthetic customer, product, and order data in a locally hosted PostgreSQL database, transform the data using dbt, and document data quality, ownership, and lineage.
+This project combines data engineering, data quality, and data governance in a practical learning environment. The goal is to work with synthetic (fictional) customer, product, and order data in a locally hosted PostgreSQL database, transform the data using dbt, and document data quality, ownership, and lineage.
 
 
 ## Project Objectives
+Since this is Data Governance project the focus is on: 
+
+- Data quality: Keeping data accurate, complete, and consistent.
+- Security and privacy: Controlling access, protecting sensitive records, and meeting rules like GDPR.
+- Metadata and catalogs: Documenting what data exists, what terms mean, and where it comes from (lineage).
+- Lifecycle and retention: Managing data from creation and storage to sharing 
+
+For these the hands on activities will consist of these tasks:
+
 - Build staging and analytics models from raw data using dbt.
 - Implement automated data quality tests.
 - Document tables, columns, and business concepts.
@@ -21,21 +30,40 @@ To ensure that analytical results are accurate, consistent, traceable, and trust
 
 The project uses synthetic data and a simplified data architecture for learning and demonstration purposes.
 
-## Documentation
+## OpenMetadata & Data Governance
 
-Documentation is done on yml-files on the dbt folders. Since this is Data Governance project the focus is on: 
+In this project, **OpenMetadata** acts as the metadata management, data catalog, and GDPR visibility layer. All technical descriptions, classifications, and tests are defined in code (**dbt YAML**) and automatically ingested into OpenMetadata from `manifest.json`, `catalog.json`, and `run_results.json`.
 
-- Data quality: Keeping data accurate, complete, and consistent.
+### Setup & Sync
 
-- Security and privacy: Controlling access, protecting sensitive records, and meeting rules like GDPR.
+```bash
+# 1. Start the governance Postgres database first
+docker compose up -d postgres
 
-- Metadata and catalogs: Documenting what data exists, what terms mean, and where it comes from (lineage).
+# 2. Run models, tests, and generate dbt documentation artifacts
+dbt build
+dbt docs generate
 
-- Lifecycle and retention: Managing data from creation and storage to sharing 
+# 3. Start OpenMetadata (and the rest of the stack)
+docker compose up -d
 
-### 1. Data Quality
+```
 
-In this project Data quality is kept with consistent and complete testing. Values with null will produce warning and in most of the cases save them for further investigation. Unit tests are also used for more complex logic on gdpr_tables.
+### Data Lineage & Impact Analysis
 
+![OpenMetadata Data Lineage](docs/images/om_lineage.png)
+*End-to-end dependencies from staging models into the marts models.*
 
+---
 
+### GDPR, PII Tags & Data Classification
+
+![OpenMetadata PII Tags](docs/images/om_pii_tags.png)
+*Centralized view of columns tagged with `PII` or `restricted` (such as `customer_id` and `employee_id`), alongside dbt YAML descriptions and the `is_complete_data` flag.*
+
+---
+
+### Data Quality & dbt Test Results
+
+![OpenMetadata Data Quality](docs/images/om_data_quality.png)
+*Status of unit and data tests (`not_null`, `unique`, `relationships`) brought in from dbt's `run_results.json` into OpenMetadata's profiling and quality view.*

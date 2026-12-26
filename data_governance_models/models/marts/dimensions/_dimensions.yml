@@ -1,91 +1,285 @@
 version: 2
-
 models:
   - name: dim_customers
-    description: "Aggregated customer demographic dimension excluding customer_id and direct PII. Groups customers by signup_year, city, and gender inferred in staging."
-    tags: ["marts", "customers", "aggregated"]
+    description: Aggregated customer demographic dimension excluding customer_id and direct PII. Groups customers by signup_year, city, and gender inferred in staging.
     config:
       meta:
-        owner: "Customer Success"
-        layer: "marts"
-        data_classification: "internal"
+        owner: Customer Success
+        layer: marts
+        data_classification: internal
         gdpr_contains_pii: false
-        gdpr_indirect_risk: "moderate_check_k_anonymity"
-        gdpr_legal_basis: "legitimate_interest_lia_required"
-        retention_policy: "retain_aggregated_reporting_history"
+        gdpr_indirect_risk: low_mitigated_by_k_anonymity
+        anonymization_method: k-anonymity cohort aggregation (small cohorts mapped to city='other')
+        gdpr_legal_basis: legitimate_interest_lia_required
+        retention_policy: retain_aggregated_reporting_history
+        purpose: analytics, demographic_reporting
+      tags:
+        - marts
+        - customers
+        - aggregated
+        - gdpr
     columns:
-      - name: key
-        description: "Unique key for the customer record aggregation, derived from city, signup_year, and inferred_gender_group."
+      - name: cohort_key
+        description: Unique key for the customer record aggregation, derived from city, signup_year, and inferred_gender_group.
         tests:
           - unique
           - not_null
       - name: signup_year
-        description: "Calendar year when the customer signed up (derived from signup_date)."
+        description: Calendar year when the customer signed up (derived from signup_date).
         tests:
           - not_null
       - name: city
-        description: "Customer city used as a grouping key; review k-anonymity for small municipalities."
+        description: Customer city used as a grouping key; review k-anonymity for small municipalities.
         tests:
           - not_null:
               config:
                 severity: warn
       - name: inferred_gender_group
-        description: "Gender inferred in staging via a Finnish name lookup table and aggregated to cohort level (e.g., female, male, unknown)."
+        description: Gender inferred in staging via a Finnish name lookup table and aggregated to cohort level (e.g., female, male, unknown).
         tests:
           - not_null
           - accepted_values:
               arguments:
-                values: ["female", "male", "unknown"]
+                values:
+                  - female
+                  - male
+                  - unknown
               config:
                 severity: warn
       - name: customer_count
-        description: "Number of customers in the signup_year, city, and inferred_gender_group cohort."
+        description: Number of customers in the signup_year, city, and inferred_gender_group cohort.
         tests:
           - not_null
-
   - name: dim_employees
-    description: "Employee dimension containing HR and employment status information."
-    meta:
-      owner: "HR"
-      data_classification: "restricted"
-      gdpr_contains_pii: true
-      retention_policy: "employment_duration_plus_statutory"
+    description: Employee dimension containing HR and employment status information.
+    config:
+      meta:
+        owner: HR
+        layer: marts
+        data_classification: restricted
+        gdpr_contains_pii: true
+        gdpr_legal_basis: legal_obligation_and_employment_contract
+        purpose: hr_reporting, workforce_analytics, working_time_tracking
+        retention_policy: employment_duration_plus_statutory
+        data_subject: employees
+      tags:
+        - marts
+        - employees
+        - aggregated
+        - gdpr
     columns:
       - name: employee_id
-        description: "Unique identifier for the employee (PII)."
-        tags: ["PII"]
+        description: Unique identifier for the employee (PII).
         tests:
           - unique
           - not_null
+        config:
+          tags:
+            - PII
       - name: department
-        description: "Department or team."
+        description: Department or team.
         tests:
           - not_null
       - name: job_title
-        description: "Employee job title."
+        description: Employee job title.
       - name: employment_status
-        description: "Current employment status."
+        description: Current employment status.
         tests:
           - not_null
-
   - name: dim_products
-    description: "Product dimension (contains no personal data)."
-    meta:
-      owner: "Product Management"
-      data_classification: "internal"
-      gdpr_contains_pii: false
-      retention_policy: "indefinite"
+    description: Product dimension containing standardized catalog attributes (contains no personal data). Referenced by order fact tables.
+    config:
+      meta:
+        owner: Product Management
+        layer: marts
+        data_classification: internal
+        gdpr_contains_pii: false
+        purpose: product_catalog, pricing, sales_analytics
+        retention_policy: active_catalog_plus_historical_reference
+      tags:
+        - marts
+        - products
     columns:
       - name: product_id
-        description: "Unique identifier for the product."
+        description: Unique identifier for the product.
         tests:
           - unique
           - not_null
       - name: product_name
-        description: "Name of the product."
+        description: Name of the product.
         tests:
           - not_null
       - name: category
-        description: "Product category."
+        description: Product category.
         tests:
           - not_null
+unit_tests:
+  - name: test_dim_customers_is_complete_data_all_columns
+    description: "Full-refresh test: groups by is_complete_data, sums customer_count, and flags anonymized ('other'), null signup_year, or non-positive counts as false."
+    model: dim_customers
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_gdpr_customers')
+        rows:
+          - cohort_key: Tampere_2025_male
+            signup_year: 2025
+            city: Tampere
+            inferred_gender_group: male
+            customer_count: 6
+          - cohort_key: Tampere_2025_male
+            signup_year: 2025
+            city: Tampere
+            inferred_gender_group: male
+            customer_count: 0
+          - cohort_key: other_unknown_female
+            signup_year:
+            city: other
+            inferred_gender_group: female
+            customer_count: 2
+          - cohort_key: other_unknown_female
+            signup_year:
+            city: other
+            inferred_gender_group: female
+            customer_count: 3
+          - cohort_key: Oulu_2025_male
+            signup_year: 2025
+            city: Oulu
+            inferred_gender_group: male
+            customer_count: 0
+    expect:
+      rows:
+        - cohort_key: Tampere_2025_male
+          signup_year: 2025
+          city: Tampere
+          inferred_gender_group: male
+          is_complete_data: true
+          customer_count: 6
+        - cohort_key: Tampere_2025_male
+          signup_year: 2025
+          city: Tampere
+          inferred_gender_group: male
+          is_complete_data: false
+          customer_count: 0
+        - cohort_key: other_unknown_female
+          signup_year:
+          city: other
+          inferred_gender_group: female
+          is_complete_data: false
+          customer_count: 2
+        - cohort_key: Oulu_2025_male
+          signup_year: 2025
+          city: Oulu
+          inferred_gender_group: male
+          is_complete_data: false
+          customer_count: 0
+        - cohort_key: other_unknown_female
+          signup_year:
+          city: other
+          inferred_gender_group: female
+          is_complete_data: false
+          customer_count: 3
+  - name: test_dim_customers_incremental_filters_by_max_year
+    description: 'Incremental test: keeps rows from max signup_year onwards and preserves anonymized rows where signup_year is null.'
+    model: dim_customers
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: ref('stg_gdpr_customers')
+        rows:
+          - cohort_key: Tampere_2024_male
+            signup_year: 2024
+            city: Tampere
+            inferred_gender_group: male
+            customer_count: 6
+          - cohort_key: Tampere_2025_male
+            signup_year: 2025
+            city: Tampere
+            inferred_gender_group: male
+            customer_count: 7
+          - cohort_key: other_unknown_female
+            signup_year:
+            city: other
+            inferred_gender_group: female
+            customer_count: 2
+      - input: this
+        rows:
+          - cohort_key: Tampere_2025_male
+            signup_year: 2025
+            city: Tampere
+            inferred_gender_group: male
+            customer_count: 7
+            is_complete_data: true
+    expect:
+      rows:
+        - cohort_key: Tampere_2025_male
+          signup_year: 2025
+          city: Tampere
+          inferred_gender_group: male
+          is_complete_data: true
+          customer_count: 7
+        - cohort_key: other_unknown_female
+          signup_year:
+          city: other
+          inferred_gender_group: female
+          is_complete_data: false
+          customer_count: 2
+  - name: test_dim_employees_is_complete_data_all_columns
+    description: Marks complete employees true and flags null or blank job_title as false.
+    model: dim_employees
+    given:
+      - input: ref('stg_employees')
+        rows:
+          - employee_id: 1
+            department: Engineering
+            job_title: Data Engineer
+            employment_status: active
+          - employee_id: 2
+            department: HR
+            job_title:
+            employment_status: active
+          - employee_id: 3
+            department: Sales
+            job_title: '   '
+            employment_status: active
+    expect:
+      rows:
+        - employee_id: 1
+          department: Engineering
+          job_title: Data Engineer
+          employment_status: active
+          is_complete_data: true
+        - employee_id: 2
+          department: HR
+          job_title:
+          employment_status: active
+          is_complete_data: false
+        - employee_id: 3
+          department: Sales
+          job_title: '   '
+          employment_status: active
+          is_complete_data: false
+  - name: test_dim_products_is_complete_data_all_columns
+    description: Marks complete products true and flags blank category or missing name as false.
+    model: dim_products
+    given:
+      - input: ref('stg_products')
+        rows:
+          - product_id: 10
+            product_name: Sensor Pro
+            category: Hardware
+          - product_id: 11
+            product_name: Cloud Plan
+            category: '  '
+    expect:
+      rows:
+        - product_id: 10
+          product_name: Sensor Pro
+          category: Hardware
+          is_complete_data: true
+        - product_id: 11
+          product_name: Cloud Plan
+          category: '  '
+          is_complete_data: false

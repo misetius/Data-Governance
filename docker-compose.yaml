@@ -1,0 +1,82 @@
+services:
+  openmetadata_db:
+    image: postgres:16-alpine
+    container_name: openmetadata_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: omdb_user
+      POSTGRES_PASSWORD: omdb_password
+      POSTGRES_DB: omdb
+    volumes:
+      - openmetadata_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omdb_user -d omdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  openmetadata_search:
+    image: opensearchproject/opensearch:2.15.0
+    container_name: openmetadata_search
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - openmetadata_os_data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+
+  openmetadata_server:
+    image: openmetadata/server:1.5.0
+    container_name: openmetadata_server
+    restart: unless-stopped
+    depends_on:
+      openmetadata_db:
+        condition: service_healthy
+      openmetadata_search:
+        condition: service_healthy
+    ports:
+      - "8585:8585"
+    environment:
+      DB_DRIVER_CLASS: "org.postgresql.Driver"
+      DB_SCHEME: "postgresql"
+      DB_HOST: "openmetadata_db"
+      DB_PORT: "5432"
+      DB_USER: "omdb_user"
+      DB_PASSWORD: "omdb_password"
+      DB_NAME: "omdb"
+      SEARCH_HOST: "openmetadata_search"
+      SEARCH_PORT: "9200"
+      SEARCH_TYPE: "opensearch"
+      JWT_SIGNING_KEY: "change-me-in-local-dev"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8585/api/v1/system/config/jwks || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
+  openmetadata_ingestion:
+    image: openmetadata/ingestion:1.5.0
+    container_name: openmetadata_ingestion
+    restart: unless-stopped
+    depends_on:
+      openmetadata_server:
+        condition: service_healthy
+    environment:
+      OPENMETADATA_SERVER_HOST: "http://openmetadata_server:8585/api"
+    volumes:
+      - ./target:/opt/dbt/target:ro
+      - ./dbt_project.yml:/opt/dbt/dbt_project.yml:ro
+      - ./openmetadata/dbt_ingestion.yaml:/opt/dbt/dbt_ingestion.yaml:ro
+      - openmetadata_ingestion_data:/opt/airflow/logs
+
+volumes:
+  openmetadata_pg_data:
+  openmetadata_os_data:
+  openmetadata_ingestion_data:

@@ -4,18 +4,20 @@ models:
   - name: stg_gdpr_customers
     description: >
       Source-level staging model for customers with light technical standardization
-      and cohort aggregation using a Finnish first-name lookup table.
-    tags: ["staging", "customers"]
+      and cohort aggregation using a Finnish first-name lookup table. 
     config:
       meta:
         owner: "Customer Success"
         layer: "staging"
         data_classification: "confidential"
-        gdpr_contains_pii: true
+        gdpr_contains_pii: false
         gdpr_legal_basis: "contract_and_legitimate_interest"
         purpose: "customer_relationship_management, service_development, analytics"
         retention_policy: "2_years_after_last_activity_for_pii; order_records_per_accounting_law"
+        anonymization_method: "k-anonymity cohort aggregation (finnish first-name lookup)"
+        downstream_exposure: "aggregated cohort-level data only, no individual-level PII"
         data_subject: "customers"
+      tags: ["staging", "customers", "gdpr", "anonymized"]
     columns:
       - name: cohort_key
         description: "Composite cohort key built from city, signup_year, and inferred sex."
@@ -40,20 +42,39 @@ models:
               config:
                 severity: warn
       - name: customer_count
-        description: "Number of customers in the cohort."
+        description: "Number of customers in the cohort. Will have a minimum threshold of 5 to avoid PII exposure. If the cohort has fewer than 5 customers, the city and signup_year will be replaced with 'other' and null, respectively."
         tests:
           - not_null
 
+
 unit_tests:
-  - name: test_stg_gdpr_customers_same_city_higher_customer_count
+  - name: test_stg_gdpr_customers_hides_city_and_year_below_threshold
     model: stg_gdpr_customers
     given:
       - input: ref('customers')
         rows:
           - {first_name: "Aino", city: "Kempele", signup_date: "2025-09-20"}
+          - {first_name: "Aino", city: "Kempele", signup_date: "2024-09-20"}
       - input: ref('finnish_first_names')
         rows:
           - {first_name: "Aino", sex: "female"}
     expect:
       rows:
-        - {cohort_key: "Kempele_2025_female", city: "Kempele", signup_year: 2025, inferred_gender_group: "female", customer_count: 1}
+        - {cohort_key: "other_unknown_female", city: "other", signup_year: null, inferred_gender_group: "female", customer_count: 2}
+
+  - name: test_stg_gdpr_customers_keeps_city_and_year_at_threshold
+    model: stg_gdpr_customers
+    given:
+      - input: ref('customers')
+        rows:
+          - {first_name: "Mikko", city: "Tampere", signup_date: "2025-09-20"}
+          - {first_name: "Mikko", city: "Tampere", signup_date: "2025-09-20"}
+          - {first_name: "Mikko", city: "Tampere", signup_date: "2025-09-20"}
+          - {first_name: "Mikko", city: "Tampere", signup_date: "2025-09-20"}
+          - {first_name: "Mikko", city: "Tampere", signup_date: "2025-09-20"}
+      - input: ref('finnish_first_names')
+        rows:
+          - {first_name: "Mikko", sex: "male"}
+    expect:
+      rows:
+        - {cohort_key: "Tampere_2025_male", city: "Tampere", signup_year: 2025, inferred_gender_group: "male", customer_count: 5}
