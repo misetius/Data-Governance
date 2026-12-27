@@ -1,0 +1,26 @@
+services:
+  postgres_governance:
+    image: postgres:16-alpine
+    container_name: postgres_governance
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres_governance
+    volumes:
+      - ./postgres/init:/docker-entrypoint-initdb.d
+
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres_governance"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - shared-network
+
+networks:
+  shared-network:
+    external: true
+    name: shared-network

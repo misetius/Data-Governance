@@ -38,14 +38,14 @@ In this project, **OpenMetadata** acts as the metadata management, data catalog,
 
 ```bash
 # 1. Start the governance Postgres database first
-docker compose up -d postgres
+docker compose -f docker-compose-postgres.yaml up -d
 
 # 2. Run models, tests, and generate dbt documentation artifacts
 dbt build
 dbt docs generate
 
 # 3. Start OpenMetadata (and the rest of the stack)
-docker compose up -d
+docker compose -f docker-compose-openmetadata.yaml up -d
 
 ```
 
