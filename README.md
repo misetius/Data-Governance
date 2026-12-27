@@ -34,20 +34,6 @@ The project uses synthetic data and a simplified data architecture for learning 
 
 In this project, **OpenMetadata** acts as the metadata management, data catalog, and GDPR visibility layer. All technical descriptions, classifications, and tests are defined in code (**dbt YAML**) and automatically ingested into OpenMetadata from `manifest.json`, `catalog.json`, and `run_results.json`.
 
-### Setup & Sync
-
-```bash
-# 1. Start the governance Postgres database first
-docker compose -f docker-compose-postgres.yaml up -d
-
-# 2. Run models, tests, and generate dbt documentation artifacts
-dbt build
-dbt docs generate
-
-# 3. Start OpenMetadata (and the rest of the stack)
-docker compose -f docker-compose-openmetadata.yaml up -d
-
-```
 
 ### Data Lineage & Impact Analysis
 

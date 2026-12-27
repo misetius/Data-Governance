@@ -2,4 +2,4 @@
 /data_governance_models/logs/
 /logs
 /airflow
-docker-compose-openme*
+docker-compose-*
